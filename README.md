@@ -29,7 +29,7 @@ It is a fork of [Spliit](https://github.com/spliit-app/spliit) by Sebastien Cast
 
 **Settling up**
 
-- Suggested reimbursements per group, so only a few payments settle everyone.
+- Suggested reimbursements per group, so only a few payments settle everyone. Each group (and each set of 3+ friends) has a **Simplify debts** setting: on (the default), it suggests as few payments as possible, so you might pay someone you didn't share an expense with; off, everyone pays back the people who paid for them. The Balances page explains how the payments are worked out.
 - **Pay with Interac:** shows the friend's Interac e-Transfer email, the amount and a message to copy into your bank app, then records the payment in one tap. Each user sets their Interac email in their profile; the login email is never shown to others.
 
 **Notifications**

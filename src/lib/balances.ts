@@ -1,5 +1,4 @@
-import { getGroupExpenses } from '@/lib/api'
-import { Participant } from '@prisma/client'
+import { Participant, SplitMode } from '@prisma/client'
 import { match } from 'ts-pattern'
 
 export type Balances = Record<
@@ -13,42 +12,52 @@ export type Reimbursement = {
   amount: number
 }
 
-export function getBalances(
-  expenses: NonNullable<Awaited<ReturnType<typeof getGroupExpenses>>>,
-): Balances {
+// The parts of an expense that balances need
+export type BalanceExpense = {
+  amount: number
+  splitMode: SplitMode
+  paidBy: { id: Participant['id'] }
+  paidFor: { participant: { id: Participant['id'] }; shares: number }[]
+}
+
+// Each participant's share of an expense, in cents (not rounded). The last
+// participant gets what's left, so the shares add up to the amount exactly.
+export function splitExpense(
+  expense: BalanceExpense,
+): { participantId: Participant['id']; amount: number }[] {
+  const paidFors = expense.paidFor
+  const totalPaidForShares = paidFors.reduce(
+    (sum, paidFor) => sum + paidFor.shares,
+    0,
+  )
+  let remaining = expense.amount
+  return paidFors.map((paidFor, index) => {
+    const isLast = index === paidFors.length - 1
+
+    const [shares, totalShares] = match(expense.splitMode)
+      .with('EVENLY', () => [1, paidFors.length])
+      .with('BY_SHARES', () => [paidFor.shares, totalPaidForShares])
+      .with('BY_PERCENTAGE', () => [paidFor.shares, totalPaidForShares])
+      .with('BY_AMOUNT', () => [paidFor.shares, totalPaidForShares])
+      .exhaustive()
+
+    const dividedAmount = isLast
+      ? remaining
+      : (expense.amount * shares) / totalShares
+    remaining -= dividedAmount
+    return { participantId: paidFor.participant.id, amount: dividedAmount }
+  })
+}
+
+export function getBalances(expenses: BalanceExpense[]): Balances {
   const balances: Balances = {}
+  const balanceOf = (participantId: string) =>
+    (balances[participantId] ??= { paid: 0, paidFor: 0, total: 0 })
 
   for (const expense of expenses) {
-    const paidBy = expense.paidBy.id
-    const paidFors = expense.paidFor
-
-    if (!balances[paidBy]) balances[paidBy] = { paid: 0, paidFor: 0, total: 0 }
-    balances[paidBy].paid += expense.amount
-
-    const totalPaidForShares = paidFors.reduce(
-      (sum, paidFor) => sum + paidFor.shares,
-      0,
-    )
-    let remaining = expense.amount
-    paidFors.forEach((paidFor, index) => {
-      if (!balances[paidFor.participant.id])
-        balances[paidFor.participant.id] = { paid: 0, paidFor: 0, total: 0 }
-
-      const isLast = index === paidFors.length - 1
-
-      const [shares, totalShares] = match(expense.splitMode)
-        .with('EVENLY', () => [1, paidFors.length])
-        .with('BY_SHARES', () => [paidFor.shares, totalPaidForShares])
-        .with('BY_PERCENTAGE', () => [paidFor.shares, totalPaidForShares])
-        .with('BY_AMOUNT', () => [paidFor.shares, totalPaidForShares])
-        .exhaustive()
-
-      const dividedAmount = isLast
-        ? remaining
-        : (expense.amount * shares) / totalShares
-      remaining -= dividedAmount
-      balances[paidFor.participant.id].paidFor += dividedAmount
-    })
+    balanceOf(expense.paidBy.id).paid += expense.amount
+    for (const { participantId, amount } of splitExpense(expense))
+      balanceOf(participantId).paidFor += amount
   }
 
   // rounding and add total
@@ -129,4 +138,56 @@ export function getSuggestedReimbursements(
     }
   }
   return reimbursements.filter(({ amount }) => Math.round(amount) + 0 !== 0)
+}
+
+// Without simplification: everyone pays back the people who paid for them.
+// For each expense, each participant owes the payer their share. Debts
+// between two people cancel out, leaving at most one payment per pair.
+// Recorded payments are expenses too, so they reduce the pair's debt.
+export function getDirectReimbursements(
+  expenses: BalanceExpense[],
+): Reimbursement[] {
+  // owed[from][to]: what `from` owes `to`, in cents (not rounded)
+  const owed = new Map<string, Map<string, number>>()
+  const add = (from: string, to: string, amount: number) => {
+    if (!owed.has(from)) owed.set(from, new Map())
+    const row = owed.get(from)!
+    row.set(to, (row.get(to) ?? 0) + amount)
+  }
+  for (const expense of expenses) {
+    for (const { participantId, amount } of splitExpense(expense))
+      if (participantId !== expense.paidBy.id)
+        add(participantId, expense.paidBy.id, amount)
+  }
+
+  const reimbursements: Reimbursement[] = []
+  const seen = new Set<string>()
+  owed.forEach((row, a) =>
+    row.forEach((_, b) => {
+      const key = a < b ? `${a}:${b}` : `${b}:${a}`
+      if (seen.has(key)) return
+      seen.add(key)
+      const net = Math.round(
+        (owed.get(a)?.get(b) ?? 0) - (owed.get(b)?.get(a) ?? 0),
+      )
+      if (net > 0) reimbursements.push({ from: a, to: b, amount: net })
+      else if (net < 0) reimbursements.push({ from: b, to: a, amount: -net })
+    }),
+  )
+  return reimbursements.sort(
+    (r1, r2) =>
+      r2.amount - r1.amount ||
+      (r1.from < r2.from ? -1 : r1.from > r2.from ? 1 : 0) ||
+      (r1.to < r2.to ? -1 : r1.to > r2.to ? 1 : 0),
+  )
+}
+
+// The group's suggested payments, following its "Simplify debts" setting
+export function getGroupReimbursements(
+  group: { simplifyDebts: boolean },
+  expenses: BalanceExpense[],
+): Reimbursement[] {
+  return group.simplifyDebts
+    ? getSuggestedReimbursements(getBalances(expenses))
+    : getDirectReimbursements(expenses)
 }

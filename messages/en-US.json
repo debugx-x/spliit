@@ -128,6 +128,10 @@
       "label": "Group information",
       "placeholder": "What information is relevant to group participants?"
     },
+    "SimplifyDebtsField": {
+      "label": "Simplify debts",
+      "description": "Settle up in as few payments as possible. You might then pay someone you didn't share an expense with. Turn it off so everyone pays back the people who paid for them."
+    },
     "CurrencyField": {
       "label": "Currency symbol",
       "placeholder": "$, €, £…",
@@ -339,6 +343,22 @@
     "Reimbursements": {
       "title": "Suggested reimbursements",
       "description": "Here are suggestions for optimized reimbursements between participants.",
+      "descriptionSimplified": "Simplified to as few payments as possible, so you might pay someone you didn't share an expense with.",
+      "descriptionDirect": "Everyone pays back the people who paid for them.",
+      "changeSetting": "Change this in Settings",
+      "How": {
+        "title": "How is this worked out?",
+        "simplified": {
+          "step1": "Each person's balance is what they paid minus their share of every expense, payments included.",
+          "step2": "The person who owes the most pays the person who's owed the most, enough to settle one of them. This repeats until everyone's even.",
+          "step3": "That takes at most one payment fewer than there are people."
+        },
+        "direct": {
+          "step1": "Each expense is split between the people in it, and you owe your share to whoever paid.",
+          "step2": "Payments you've recorded count against what you owe that person.",
+          "step3": "What two people owe each other cancels out, so there's at most one payment between any two people."
+        }
+      },
       "noImbursements": "Hisaab barabar! Nobody in this group owes anyone.",
       "owes": "<strong>{from}</strong> owes <strong>{to}</strong>",
       "markAsPaid": "Mark as paid"

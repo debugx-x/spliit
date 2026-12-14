@@ -51,6 +51,7 @@ export async function createGroup(
       information: groupFormValues.information,
       currency: groupFormValues.currency,
       currencyCode: groupFormValues.currencyCode,
+      simplifyDebts: groupFormValues.simplifyDebts,
       creatorId,
       participants: {
         createMany: {
@@ -400,7 +401,8 @@ export async function updateGroup(
   const existingGroup = await getGroup(groupId)
   if (!existingGroup) throw new Error('Invalid group ID')
 
-  // Friend sets keep their members and name: only the currency can change
+  // Friend sets keep their members and name: only the currency and how
+  // debts are settled can change
   if (existingGroup.kind === GroupKind.FRIEND_SET) {
     await logActivity(groupId, ActivityType.UPDATE_GROUP, { participantId })
     return prisma.group.update({
@@ -408,6 +410,7 @@ export async function updateGroup(
       data: {
         currency: groupFormValues.currency,
         currencyCode: groupFormValues.currencyCode,
+        simplifyDebts: groupFormValues.simplifyDebts,
       },
     })
   }
@@ -446,6 +449,7 @@ export async function updateGroup(
       information: groupFormValues.information,
       currency: groupFormValues.currency,
       currencyCode: groupFormValues.currencyCode,
+      simplifyDebts: groupFormValues.simplifyDebts,
       participants: {
         deleteMany: existingGroup.participants.filter(
           (p) => !groupFormValues.participants.some((p2) => p2.id === p.id),
