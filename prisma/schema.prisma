@@ -26,6 +26,9 @@ model Group {
   information   String?               @db.Text
   currency      String                @default("$")
   currencyCode  String?
+  // Suggested payments: as few as possible (true), or each person pays back
+  // whoever paid for them (false). See src/lib/balances.ts
+  simplifyDebts Boolean               @default(true)
   participants  Participant[]
   expenses      Expense[]
   activities    Activity[]

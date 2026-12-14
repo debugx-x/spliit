@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.
 - Notifications: payments, new expenses, changes and being added to a group show up under a bell in the header (/notifications), and in a daily email summary. Each user chooses in their profile which kinds of updates they get by email (see README "Notifications").
 - Expenses with friends outside groups: "Add expense" on the Friends page and dashboard, with one or more friends. Each set of friends gets a hidden group (you + Alex, you + Alex & Sam), so balances, settling up, notifications and exports work as in groups. These don't appear in "My groups", can't be joined by link, and only their currency can be changed.
 - Dashboard: logged-in users land on a Splitwise-style dashboard with totals, "You owe" and "You are owed", their groups, recent activity, and quick "Add an expense" and "Settle up".
+- "Simplify debts" setting for groups and sets of 3+ friends. On (the default, as before), suggested payments are as few as possible; off, everyone pays back the people who paid for them. The Friends page and dashboard follow each group's setting, and the Balances page explains how the payments are worked out.
 
 ### Changed
 

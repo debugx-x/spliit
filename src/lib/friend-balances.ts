@@ -1,21 +1,17 @@
 import { getGroupExpenses } from '@/lib/api'
-import {
-  Reimbursement,
-  getBalances,
-  getSuggestedReimbursements,
-} from '@/lib/balances'
+import { Reimbursement, getGroupReimbursements } from '@/lib/balances'
 import { prisma } from '@/lib/prisma'
 import { GroupKind } from '@prisma/client'
 
 // What each friend owes you (or you owe them) across all your groups.
 //
 // Per group, the amounts are the group's suggested reimbursements (the ones
-// its Balances page shows) that involve your participant. Amounts are merged
-// across groups per friend and per currency; different currencies are never
-// added together. Participants not linked to an account are listed per group:
-// a name isn't an identity. Friends with an account who share a group with
-// you but have no balance are listed too ("Settled up"), so you can add
-// expenses with them.
+// its Balances page shows, simplified or not as the group is set) that
+// involve your participant. Amounts are merged across groups per friend and
+// per currency; different currencies are never added together. Participants
+// not linked to an account are listed per group: a name isn't an identity.
+// Friends with an account who share a group with you but have no balance are
+// listed too ("Settled up"), so you can add expenses with them.
 
 export type GroupCurrency = { currency: string; currencyCode: string | null }
 
@@ -172,6 +168,7 @@ export async function getFriendBalances(userId: string) {
       kind: true,
       currency: true,
       currencyCode: true,
+      simplifyDebts: true,
       participants: {
         select: {
           id: true,
@@ -190,7 +187,7 @@ export async function getFriendBalances(userId: string) {
     const expenses = await getGroupExpenses(group.id)
     inputs.push({
       ...group,
-      reimbursements: getSuggestedReimbursements(getBalances(expenses)),
+      reimbursements: getGroupReimbursements(group, expenses),
     })
   }
   return summarizeFriendBalances(inputs, userId)

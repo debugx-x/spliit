@@ -9,6 +9,9 @@ export const groupFormSchema = z
     information: z.string().optional(),
     currency: z.string().min(1, 'min1').max(5, 'max5'),
     currencyCode: z.union([z.string().length(3).nullish(), z.literal('')]), // ISO-4217 currency code
+    // Suggest as few payments as possible, or have everyone pay back whoever
+    // paid for them (see getGroupReimbursements)
+    simplifyDebts: z.boolean().default(true),
     participants: z
       .array(
         z.object({

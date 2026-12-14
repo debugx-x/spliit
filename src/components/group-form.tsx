@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Form,
   FormControl,
@@ -52,7 +53,7 @@ export type Props = {
   ) => Promise<void>
   protectedParticipantIds?: string[]
   session?: any
-  // Friend sets: only the currency can be changed
+  // Friend sets: only the currency and "Simplify debts" can be changed
   currencyOnly?: boolean
 }
 
@@ -73,6 +74,7 @@ export function GroupForm({
           information: group.information ?? '',
           currency: group.currency ?? '',
           currencyCode: group.currencyCode ?? '',
+          simplifyDebts: group.simplifyDebts,
           participants: group.participants,
         }
       : {
@@ -83,6 +85,7 @@ export function GroupForm({
             session?.defaultCurrency ||
             process.env.NEXT_PUBLIC_DEFAULT_CURRENCY_CODE ||
             'CAD',
+          simplifyDebts: true,
           participants: session
             ? [
                 { name: session.displayName },
@@ -242,6 +245,37 @@ export function GroupForm({
                         />
                       </FormControl>
                       <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
+
+            {/* Makes no difference with two people */}
+            {form.watch('participants').length > 2 && (
+              <div className="sm:col-span-2">
+                <FormField
+                  control={form.control}
+                  name="simplifyDebts"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-start gap-3 space-y-0 rounded-xl border p-4">
+                      <FormControl>
+                        <Checkbox
+                          className="mt-0.5"
+                          checked={field.value}
+                          onCheckedChange={(checked) =>
+                            field.onChange(checked === true)
+                          }
+                        />
+                      </FormControl>
+                      <div className="flex flex-col gap-1">
+                        <FormLabel className="cursor-pointer">
+                          {t('SimplifyDebtsField.label')}
+                        </FormLabel>
+                        <FormDescription>
+                          {t('SimplifyDebtsField.description')}
+                        </FormDescription>
+                      </div>
                     </FormItem>
                   )}
                 />
